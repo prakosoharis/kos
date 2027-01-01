@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 3311
@@ -33,7 +34,8 @@ export default defineConfig({
       NODE_ENV: 'test',
       PORT: String(PORT),
       PUBLIC_ORIGIN: `http://127.0.0.1:${PORT}`,
-      APP_SECRET: 'e2e-rahasia-hanya-untuk-tes-lokal-dan-ci',
+      // Dibuat acak setiap kali tes jalan; tidak pernah ada secret tetap di repo.
+      APP_SECRET: randomBytes(32).toString('hex'),
       E2E_DATABASE_URL: process.env.E2E_DATABASE_URL ?? 'postgres://kos:kos@127.0.0.1:55432/kos_e2e',
     },
   },

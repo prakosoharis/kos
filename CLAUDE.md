@@ -80,8 +80,15 @@ docker build -t kos:local .
 
 - Preact tanpa library state/router: `router.ts` (History API), `store.ts` (pesan "Batal", status online,
   event `kos:changed` untuk memuat ulang setelah undo), `api.ts` (fetch + CSRF + pesan error siap tampil).
-- Halaman: `/` papan, `/kamar/:id`, `/bukti` (tahap 5), `/bayar` (publik, tahap 5), `/admin` (tahap 5,
-  tidak ditautkan dari tampilan pemilik).
+- Halaman: `/` papan, `/kamar/:id`, `/bukti` (cek bukti, `?status=ditolak`, `?id=` untuk fokus),
+  `/bayar` (publik, tanpa login, `?k=gending-5` mengisi kos dan kamar), dan `/admin` (kamar/harga, akun,
+  sesi; tidak ditautkan dari tampilan pemilik, dibuka lewat URL).
+- `/bayar`: foto diperkecil di HP (`image.ts`, ≤1600px JPEG 0,8) lalu diunggah lewat XHR supaya ada
+  progres. Idempotency-Key dibuat sekali per isian dan hanya diganti kalau isian berubah, jadi kiriman
+  ulang setelah gagal tidak dobel. Nama, kos, dan kamar diingat di localStorage setelah berhasil.
+- PWA: `public/manifest.webmanifest`, ikon dari `scripts/make-icons.ts`, dan `public/sw.js`. Service
+  worker hanya meng-cache tampilan aplikasi (navigasi: network-first; `/assets`: cache-first). `/api`
+  tidak pernah di-cache atau diantrekan. Kalau logika cache di `sw.js` berubah, naikkan konstanta `CACHE`.
 - Tidak ada inline style/script (CSP `'self'`). Semua gaya di `styles.css`.
 - Aturan tampilan: huruf isi >= 18px, tombol >= 52px, tanpa scroll horizontal di 360px (dicek E2E),
   dan status selalu ditulis dengan kata.

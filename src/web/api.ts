@@ -156,3 +156,18 @@ export interface Payment {
   proofId: number | null
   voidedAt: string | null
 }
+
+export interface ProofItem {
+  id: number
+  status: 'baru' | 'diterima' | 'ditolak'
+  submittedName: string
+  period: string
+  amount: number
+  paidOn: string
+  createdAt: string
+  reviewedAt: string | null
+  room: { id: number; number: number; property: { slug: string; name: string } }
+  tenant: { tenancyId: number; name: string; monthlyPrice: number } | null
+  paymentId: number | null
+  warnings: { code: string; message: string }[]
+}

@@ -514,6 +514,9 @@ input[aria-invalid="true"] {
   display: block;
   width: 100%;
   height: auto;
+  max-height: 55vh;
+  object-fit: contain;
+  background: #ecebe7;
   border-radius: 8px;
   border: 1px solid var(--line);
 }
@@ -529,4 +532,73 @@ input[aria-invalid="true"] {
 
 .dialog {
   position: relative;
+}
+
+.preview {
+  margin-top: 10px;
+  max-height: 320px;
+  object-fit: contain;
+}
+
+.success {
+  border: 3px solid var(--lunas);
+}
+
+.success-mark {
+  margin: 0;
+  text-align: center;
+  font-size: 64px;
+  line-height: 1;
+  color: var(--lunas);
+}
+
+input[type="file"] {
+  padding: 12px;
+  background: #fff;
+}
+
+.proof-title {
+  margin: 0 0 10px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 12px 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-actions {
+  margin-top: 8px;
+}
+
+.label-text {
+  font-weight: 700;
+  margin: 16px 0 6px;
+}
+
+label.file-btn {
+  margin: 0;
+  font-weight: 700;
+}
+
+.sr-only:focus-visible + .file-btn {
+  outline: 3px solid #ff9800;
+  outline-offset: 2px;
 }

@@ -237,7 +237,18 @@ export async function buildApp(opts: BuildOptions): Promise<App> {
 
   const webDir = opts.webDir ?? new URL('../../dist/web/', import.meta.url).pathname
   if (existsSync(webDir)) {
-    await app.register(fastifyStatic, { root: webDir, index: 'index.html', wildcard: false })
+    await app.register(fastifyStatic, {
+      root: webDir,
+      index: 'index.html',
+      wildcard: false,
+      // File di /assets berhash sehingga aman di-cache lama; sisanya (index.html, sw.js, manifest) selalu dicek ulang.
+      setHeaders: (reply, path) => {
+        reply.header(
+          'Cache-Control',
+          path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+        )
+      },
+    })
     // Semua path non-API yang tidak cocok dengan file statis dilayani index.html (SPA).
     app.setNotFoundHandler((req, reply) => {
       if (req.method !== 'GET' || req.url.startsWith('/api/')) {

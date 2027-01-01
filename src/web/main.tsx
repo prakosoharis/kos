@@ -3,35 +3,36 @@ import { type JSX, render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { api, type Me, onUnauthorized, setCsrfToken } from './api.ts'
 import { Dialog, ErrorBox, Loading, NoticeBar, OfflineBanner } from './components/Shell.tsx'
+import { Admin } from './pages/Admin.tsx'
+import { Bayar } from './pages/Bayar.tsx'
+import { Bukti } from './pages/Bukti.tsx'
 import { Home } from './pages/Home.tsx'
 import { Login } from './pages/Login.tsx'
 import { Room } from './pages/Room.tsx'
-import { goBack, navigate, useLocation } from './router.ts'
+import { navigate, useLocation } from './router.ts'
 import { clearNotice } from './store.ts'
 
-function Placeholder(props: { title: string }) {
+function NotFound() {
   return (
     <main>
-      <div class="topbar">
-        <button type="button" class="btn btn-secondary" onClick={() => goBack('/')}>
-          ‹ Kembali
-        </button>
-        <h1>{props.title}</h1>
-      </div>
-      <p>Halaman ini sedang disiapkan.</p>
+      <h1>Halaman tidak ditemukan</h1>
+      <button type="button" class="btn" onClick={() => navigate('/', true)}>
+        Ke halaman utama
+      </button>
     </main>
   )
 }
 
 type Session = Me | null | 'loading' | 'offline'
 
-function OwnerApp(props: { onLogout: () => void }) {
+function OwnerApp(props: { me: Me; onLogout: () => void }) {
   const { path } = useLocation()
   const room = /^\/kamar\/(\d+)$/.exec(path)
   if (room) return <Room id={Number(room[1])} />
-  if (path === '/bukti') return <Placeholder title="Cek bukti bayar" />
-  if (path === '/admin') return <Placeholder title="Pengaturan" />
-  return <Home onLogout={props.onLogout} />
+  if (path === '/bukti') return <Bukti />
+  if (path === '/admin') return <Admin me={props.me} />
+  if (path === '/') return <Home onLogout={props.onLogout} />
+  return <NotFound />
 }
 
 function App() {
@@ -48,7 +49,10 @@ function App() {
       })
       .catch((e) => setSession(e.status === 0 ? 'offline' : null))
   }
-  useEffect(loadMe, [])
+  // Form /bayar untuk penghuni tidak butuh login, jadi sesi tidak perlu dicek di sana.
+  useEffect(() => {
+    if (path !== '/bayar') loadMe()
+  }, [path === '/bayar'])
   useEffect(() => onUnauthorized(() => setSession(null)), [])
 
   const logout = async () => {
@@ -60,7 +64,7 @@ function App() {
   }
 
   let page: JSX.Element
-  if (path === '/bayar') page = <Placeholder title="Kirim bukti bayar" />
+  if (path === '/bayar') page = <Bayar />
   else if (session === 'loading') page = <Loading />
   else if (session === 'offline')
     page = (
@@ -72,7 +76,7 @@ function App() {
       </main>
     )
   else if (session === null) page = <Login onLogin={setSession} />
-  else page = <OwnerApp onLogout={() => setConfirmLogout(true)} />
+  else page = <OwnerApp me={session} onLogout={() => setConfirmLogout(true)} />
 
   return (
     <>
@@ -95,3 +99,11 @@ function App() {
 }
 
 render(<App />, document.getElementById('app')!)
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Tanpa service worker aplikasi tetap jalan; hanya tidak bisa dibuka saat offline.
+    })
+  })
+}

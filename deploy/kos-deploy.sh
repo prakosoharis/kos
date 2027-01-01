@@ -35,7 +35,8 @@ CMD=${ARGS[0]:-}
 current_id() { docker image inspect -f '{{.Id}}' "$REPO:current" 2>/dev/null || true; }
 
 wait_ready() {
-  for _ in $(seq 1 30); do
+  # App normal siap dalam ~2 detik; 30 detik cukup dan membatasi gangguan kalau versi baru rusak.
+  for _ in $(seq 1 15); do
     if curl -fsS -m 3 "$READY_URL" >/dev/null 2>&1; then return 0; fi
     sleep 2
   done
@@ -75,12 +76,9 @@ do_deploy() { # $1 = image ref (sudah ada lokal), $2 = label
   prev_id=$(current_id)
   if [[ -n "$prev_id" ]]; then docker tag "$prev_id" "$REPO:previous"; fi
 
-  if compose ps --status running db --quiet | grep -q .; then
-    backup_db "$label"
-  else
-    compose up -d db
-    log "DB baru dinyalakan, backup dilewati"
-  fi
+  # Pastikan DB hidup dan sehat sebelum backup dan migrasi (idempotent kalau sudah jalan).
+  compose up -d --wait db >/dev/null
+  backup_db "$label"
 
   log "migrasi dengan $image"
   KOS_IMAGE=$image compose run --rm --no-deps -T app node src/server/cli.ts migrate ||

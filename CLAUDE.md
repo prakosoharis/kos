@@ -127,6 +127,17 @@ dari admin. Tes: `tests/unit/seed-data.test.ts`, `tests/integration/schema.test.
   atau port milik aplikasi lain.** App: `/var/www/kos`, `127.0.0.1:3300`, nginx vhost
   `/etc/nginx/sites-available/kos.conf`, domain `kos.deluwang.my.id` di belakang Cloudflare (proxied,
   SSL Full). IP asli diambil dari `CF-Connecting-IP`, dan hanya dipercaya dari rentang IP Cloudflare.
+- Deploy (lihat `deploy/`): push ke `main` → semua job CI lulus → job `deploy` build dan push
+  `ghcr.io/prakosoharis/kos:<sha>` → SSH sebagai `kos-deploy` (forced command `sudo /usr/local/sbin/kos-deploy`,
+  tanpa shell, tanpa grup docker, token GHCR sementara lewat stdin). Script: `pg_dump` ke
+  `/var/www/kos/backups` (5 terakhir disimpan) → migrasi dengan image baru → retag `:current` → `up -d app`
+  → `/readyz` sampai 30 detik → rollback otomatis ke `:previous` kalau gagal.
+- Di server (sebagai root): `kos-deploy status`, `kos-deploy rollback`, `kos-deploy deploy-local <image>`.
+  Compose ada di `/var/www/kos/compose.yml` (salinan `deploy/compose.prod.yml`), secret di `/var/www/kos/.env` (600).
+- nginx: `/etc/nginx/sites-available/kos.conf` disymlink sebagai `sites-enabled/zz-kos.conf`. Nama `zz-` wajib
+  supaya blok 443 kos tidak menjadi server default untuk hostname lain. Sertifikat Let's Encrypt lewat webroot
+  `/var/www/certbot`, dengan renew hook `systemctl reload nginx`. Snippet proxy: `/etc/nginx/snippets/kos-proxy.conf`.
+- Data: `/var/www/kos/data/postgres` (milik uid 70) dan `/var/www/kos/data/proofs` (milik uid 10001).
 - Minta izin sebelum mengubah firewall, DNS, konfigurasi proxy, atau menghapus apa pun di server.
 - Tanpa backup terjadwal dan tanpa notifikasi (keputusan pemilik repo, 2027-01-01).
 

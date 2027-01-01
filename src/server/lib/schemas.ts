@@ -52,7 +52,10 @@ export const MonthSchema = Type.Object({
   /** Jumlah yang dibayar (kalau lunas) atau harga per bulan (kalau belum). */
   amount: Type.Integer(),
   paymentId: Nullable(Type.Integer()),
+  /** Bukti yang sedang menunggu dicek untuk bulan ini. */
   proofId: Nullable(Type.Integer()),
+  /** Bukti yang menjadi dasar pembayaran (kalau lunas lewat bukti). */
+  paymentProofId: Nullable(Type.Integer()),
 })
 
 /** Respons standar untuk error yang umum, supaya terdokumentasi di OpenAPI. */

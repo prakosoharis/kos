@@ -29,6 +29,7 @@ export interface BoardSummary {
   collected: number
   expected: number
   newProofs: number
+  newProofsTotal: number
 }
 
 export interface Board {
@@ -60,7 +61,7 @@ export async function computeBoard(
       `select ${TENANCY_COLS} from tenancies t join rooms r on r.id = t.room_id
        where r.property_id = $1 and t.cancelled_at is null
          and (t.moved_out is null or (date_trunc('month', t.move_in) <= $2 and t.moved_out >= $2))
-       order by t.move_in`,
+       order by t.move_in, t.id`,
       [property.id, pDate],
     )
   ).rows.map(toTenancy)
@@ -74,6 +75,7 @@ export async function computeBoard(
      where r.property_id = $1 and pf.status = 'baru'`,
     [property.id],
   )
+  const allNew = await db.query<{ n: number }>(`select count(*)::int as n from proofs where status = 'baru'`)
   const paidBy = new Map(payments.rows.map((p) => [p.tenancy_id, p]))
   const proofRooms = new Set(proofs.rows.filter((p) => p.period.startsWith(period)).map((p) => p.room_id))
 
@@ -85,6 +87,7 @@ export async function computeBoard(
     collected: 0,
     expected: 0,
     newProofs: proofs.rows.length,
+    newProofsTotal: allNew.rows[0]!.n,
   }
 
   const out = rooms.rows.map((r): BoardRoom => {
@@ -101,7 +104,8 @@ export async function computeBoard(
     }
     summary.rented++
     const mine = tenancies.filter((t) => t.roomId === r.id)
-    // Kalau dua penghuni sama-sama ditagih di bulan ini (pindahan di tengah bulan), tampilkan yang terbaru.
+    // Kalau dua penghuni sama-sama ditagih di bulan ini (pindahan di tengah bulan, bahkan di hari yang sama),
+    // tampilkan yang terbaru. Urutan query: move_in lalu id.
     const billed = mine.filter((t) => isBilled(terms(t), period)).at(-1)
     if (billed) {
       summary.occupied++

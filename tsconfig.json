@@ -15,5 +15,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src/server", "tests", "vitest.config.ts"]
+  "include": ["src/server", "tests", "vitest.config.ts"],
+  "exclude": ["tests/e2e"]
 }

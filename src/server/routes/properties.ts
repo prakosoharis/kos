@@ -19,6 +19,7 @@ const BoardSchema = Type.Object({
     collected: Type.Integer({ description: 'Uang masuk bulan ini' }),
     expected: Type.Integer({ description: 'Total tagihan bulan ini' }),
     newProofs: Type.Integer({ description: 'Bukti bayar baru di lokasi ini (semua bulan)' }),
+    newProofsTotal: Type.Integer({ description: 'Bukti bayar baru di semua lokasi' }),
   }),
   rooms: Type.Array(
     Type.Object({

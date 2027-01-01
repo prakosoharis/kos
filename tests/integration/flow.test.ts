@@ -245,6 +245,16 @@ describe('penghuni keluar dan masuk', () => {
     expect(r1).toMatchObject({ status: 'belum', tenantName: 'Citra' })
   })
 
+  it('keluar dan masuk di hari yang sama: papan menampilkan penghuni baru', async () => {
+    const room = await roomId(ctx.pool, 'gending', 1)
+    const a = await newTenant(room, { moveIn: '2027-03-15' })
+    await api('POST', `/tenancies/${a.tenancy.id}/payments`, { period: '2027-03' })
+    await api('POST', `/tenancies/${a.tenancy.id}/checkout`, { movedOut: '2027-03-15' })
+    await newTenant(room, { name: 'Citra', moveIn: '2027-03-15' })
+    const r1 = (await board()).rooms.find((r: { number: number }) => r.number === 1)
+    expect(r1).toMatchObject({ status: 'belum', tenantName: 'Citra' })
+  })
+
   it('tanggal keluar tidak boleh di masa depan atau sebelum masuk', async () => {
     const a = await newTenant(await roomId(ctx.pool, 'gending', 1))
     expect(

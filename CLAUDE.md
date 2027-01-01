@@ -15,6 +15,7 @@ npm run db:up          # Postgres dev/tes di 127.0.0.1:55432 (tmpfs, data hilang
 npm test               # unit + integrasi (butuh db:up); TEST_DATABASE_URL untuk override
 npm run test:unit
 npm run test:int
+npm run test:e2e       # build + Playwright di viewport 360x740 (butuh db:up; DB kos_e2e dibuat ulang)
 npm run lint           # biome; npm run format untuk memperbaiki
 npm run typecheck      # tsc server + web
 npm run build          # build frontend ke dist/web
@@ -74,6 +75,19 @@ docker build -t kos:local .
 - Rate limit bukti: per IP 20/jam (memori), per kamar 6/hari dan total 200/hari (dihitung dari tabel).
 - `app.today()` / `app.currentPeriod()` memakai jam yang bisa diganti (`BuildOptions.now`). Tes integrasi
   memakai 15 Maret 2027 10.00 WIB.
+
+## Frontend (`src/web`)
+
+- Preact tanpa library state/router: `router.ts` (History API), `store.ts` (pesan "Batal", status online,
+  event `kos:changed` untuk memuat ulang setelah undo), `api.ts` (fetch + CSRF + pesan error siap tampil).
+- Halaman: `/` papan, `/kamar/:id`, `/bukti` (tahap 5), `/bayar` (publik, tahap 5), `/admin` (tahap 5,
+  tidak ditautkan dari tampilan pemilik).
+- Tidak ada inline style/script (CSP `'self'`). Semua gaya di `styles.css`.
+- Aturan tampilan: huruf isi >= 18px, tombol >= 52px, tanpa scroll horizontal di 360px (dicek E2E),
+  dan status selalu ditulis dengan kata.
+- Tidak ada optimistic update: tampilan berubah hanya setelah server menjawab sukses. Saat offline,
+  tombol simpan dinonaktifkan dan muncul banner.
+- Setiap tindakan pemilik menampilkan tombol "Batal" selama 8 detik, yang memanggil operasi kebalikan.
 
 ## Aturan bisnis (ringkas, detail di docs/RENCANA.md §4)
 

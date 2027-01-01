@@ -102,8 +102,14 @@ export async function loadMonths(
   const ids = tenancies.map((t) => t.id)
   const roomIds = [...new Set(tenancies.map((t) => t.roomId))]
 
-  const payments = await db.query<{ id: number; tenancy_id: number; period: string; amount: number }>(
-    `select id, tenancy_id, period, amount from payments where tenancy_id = any($1) and voided_at is null`,
+  const payments = await db.query<{
+    id: number
+    tenancy_id: number
+    period: string
+    amount: number
+    proof_id: number | null
+  }>(
+    `select id, tenancy_id, period, amount, proof_id from payments where tenancy_id = any($1) and voided_at is null`,
     [ids],
   )
   const proofs = await db.query<{ id: number; room_id: number; period: string }>(
@@ -132,6 +138,7 @@ export async function loadMonths(
         amount: pay?.amount ?? t.monthlyPrice,
         paymentId: pay?.id ?? null,
         proofId,
+        paymentProofId: pay?.proof_id ?? null,
       }
     })
     result.set(t.id, months)

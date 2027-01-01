@@ -88,7 +88,7 @@ export async function authRoutes(app: App, opts: { limits: LoginLimits }): Promi
   app.post(
     '/auth/logout',
     {
-      preHandler: requireRole('pemilik'),
+      onRequest: requireRole('pemilik'),
       schema: { tags: ['auth'], summary: 'Keluar', response: { 204: Type.Null() } },
     },
     async (req, reply) => {
@@ -102,7 +102,7 @@ export async function authRoutes(app: App, opts: { limits: LoginLimits }): Promi
   app.get(
     '/auth/me',
     {
-      preHandler: requireRole('pemilik'),
+      onRequest: requireRole('pemilik'),
       schema: { tags: ['auth'], summary: 'Info akun yang sedang masuk', response: { 200: MeSchema } },
     },
     async (req) => ({ user: req.session!.user, csrfToken: req.session!.csrfToken }),

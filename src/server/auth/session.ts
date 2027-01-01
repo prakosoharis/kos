@@ -118,7 +118,7 @@ function csrfMatches(given: unknown, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-/** preHandler: wajib login, punya peran yang cukup, dan token CSRF benar untuk permintaan yang mengubah data. */
+/** onRequest (per route): wajib login, punya peran yang cukup, dan token CSRF benar untuk permintaan yang mengubah data. */
 export function requireRole(role: Role) {
   return async (req: FastifyRequest): Promise<void> => {
     const s = req.session

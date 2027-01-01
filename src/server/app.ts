@@ -1,7 +1,10 @@
 import { existsSync } from 'node:fs'
 import { access, constants, mkdir } from 'node:fs/promises'
 import cookie from '@fastify/cookie'
+import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
+import swagger from '@fastify/swagger'
+import swaggerUi from '@fastify/swagger-ui'
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
 import Fastify, {
   type FastifyBaseLogger,
@@ -15,12 +18,25 @@ import { authRoutes, defaultLoginLimits, type LoginLimits } from './auth/routes.
 import { checkOrigin, cookieName, loadSession } from './auth/session.ts'
 import type { Config } from './config.ts'
 import type { Pool } from './db/pool.ts'
-import { AppError } from './lib/errors.ts'
+import { AppError, forbidden, unauthorized } from './lib/errors.ts'
+import { jakartaPeriod, jakartaToday } from './lib/time.ts'
+import { adminRoutes } from './routes/admin.ts'
+import { paymentRoutes } from './routes/payments.ts'
+import { proofRoutes } from './routes/proofs.ts'
+import { propertyRoutes } from './routes/properties.ts'
+import { defaultProofLimits, type ProofLimits, publicRoutes } from './routes/public.ts'
+import { roomRoutes } from './routes/rooms.ts'
+import { tenancyRoutes } from './routes/tenancies.ts'
+import { MAX_UPLOAD_BYTES } from './services/uploads.ts'
 
 declare module 'fastify' {
   interface FastifyInstance {
     config: Config
     pool: Pool
+    /** Tanggal hari ini di Asia/Jakarta (YYYY-MM-DD). */
+    today(): string
+    /** Bulan ini di Asia/Jakarta (YYYY-MM). */
+    currentPeriod(): string
   }
 }
 
@@ -36,7 +52,10 @@ export interface BuildOptions {
   config: Config
   pool: Pool
   loginLimits?: LoginLimits
+  proofLimits?: ProofLimits
   webDir?: string
+  /** Jam yang bisa diganti di tes. */
+  now?: () => Date
 }
 
 const CSP = [
@@ -53,6 +72,36 @@ const CSP = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join('; ')
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Nama',
+  phone: 'Nomor WhatsApp',
+  moveIn: 'Tanggal masuk',
+  plannedMoveOut: 'Rencana keluar',
+  movedOut: 'Tanggal keluar',
+  monthlyPrice: 'Harga per bulan',
+  billingStart: 'Tagihan mulai',
+  period: 'Bulan',
+  amount: 'Jumlah',
+  paidOn: 'Tanggal bayar',
+  username: 'Username',
+  password: 'Password',
+  basePrice: 'Harga',
+  label: 'Keterangan',
+  kind: 'Jenis kamar',
+  role: 'Peran',
+}
+
+/** Ubah error validasi schema menjadi kalimat yang bisa langsung dibaca pengguna. */
+function validationMessage(errors: FastifyError['validation']): string {
+  const first = errors?.[0]
+  if (!first) return 'Isian belum lengkap atau belum benar.'
+  const missing = (first.params as { missingProperty?: string }).missingProperty
+  const field = missing ?? first.instancePath.split('/').filter(Boolean).at(-1) ?? ''
+  const label = FIELD_LABELS[field]
+  if (!label) return 'Isian belum lengkap atau belum benar.'
+  return missing ? `${label} wajib diisi.` : `${label} belum benar.`
+}
 
 export async function buildApp(opts: BuildOptions): Promise<App> {
   const { config, pool } = opts
@@ -72,12 +121,42 @@ export async function buildApp(opts: BuildOptions): Promise<App> {
 
   app.decorate('config', config)
   app.decorate('pool', pool)
+  const now = opts.now ?? (() => new Date())
+  app.decorate('today', () => jakartaToday(now()))
+  app.decorate('currentPeriod', () => jakartaPeriod(now()))
   app.decorateRequest('session', null)
 
   await app.register(cookie)
+  await app.register(multipart, {
+    limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 10, fieldSize: 1000, parts: 12 },
+  })
+  await app.register(swagger, {
+    openapi: {
+      info: { title: 'Catatan Kos API', version: '1' },
+      tags: [
+        { name: 'auth', description: 'Masuk dan keluar' },
+        { name: 'publik', description: 'Tanpa login, untuk form penghuni' },
+        { name: 'pemilik', description: 'Butuh login' },
+        { name: 'admin', description: 'Butuh login sebagai admin' },
+      ],
+    },
+  })
+  // Dokumentasi API hanya untuk admin. Sesi dibaca sendiri karena di luar prefix /api/v1.
+  await app.register(swaggerUi, {
+    routePrefix: '/api/docs',
+    staticCSP: true,
+    uiHooks: {
+      onRequest: async (req) => {
+        const token = req.cookies[cookieName(config)]
+        const session = token ? await loadSession(pool, token) : null
+        if (!session) throw unauthorized()
+        if (session.user.role !== 'admin') throw forbidden()
+      },
+    },
+  })
 
   app.addHook('onSend', async (req, reply) => {
-    reply.header('Content-Security-Policy', CSP)
+    if (!reply.hasHeader('Content-Security-Policy')) reply.header('Content-Security-Policy', CSP)
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('X-Frame-Options', 'DENY')
     reply.header('Referrer-Policy', 'same-origin')
@@ -97,7 +176,7 @@ export async function buildApp(opts: BuildOptions): Promise<App> {
     if ('validation' in err && err.validation) {
       return reply
         .code(422)
-        .send({ error: { code: 'ISIAN_SALAH', message: 'Isian belum lengkap atau belum benar.' } })
+        .send({ error: { code: 'ISIAN_SALAH', message: validationMessage(err.validation) } })
     }
     const status = err.statusCode ?? 500
     if (status === 413) {
@@ -137,7 +216,18 @@ export async function buildApp(opts: BuildOptions): Promise<App> {
         const token = req.cookies[cookieName(config)]
         if (token) req.session = await loadSession(pool, token)
       })
+      // POST tanpa body (misalnya tombol "Batalkan") diperlakukan sebagai {} supaya schema body opsional berlaku.
+      api.addHook('preValidation', async (req) => {
+        if (req.body === undefined && req.method !== 'GET' && !req.isMultipart()) req.body = {}
+      })
       await api.register(authRoutes, { limits: opts.loginLimits ?? defaultLoginLimits() })
+      await api.register(publicRoutes, { limits: opts.proofLimits ?? defaultProofLimits() })
+      await api.register(propertyRoutes)
+      await api.register(roomRoutes)
+      await api.register(tenancyRoutes)
+      await api.register(paymentRoutes)
+      await api.register(proofRoutes)
+      await api.register(adminRoutes)
       api.setNotFoundHandler((_req, reply) =>
         reply.code(404).send({ error: { code: 'TIDAK_ADA', message: 'Alamat tidak ditemukan.' } }),
       )

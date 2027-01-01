@@ -51,6 +51,30 @@ docker build -t kos:local .
 - Format error API selalu `{ "error": { "code", "message" } }`, dengan message siap tampil.
 - Jangan log password, token, cookie, nomor HP, atau isi foto.
 
+## API (`/api/v1`, OpenAPI di `/api/docs` khusus admin)
+
+- Route ada di `src/server/routes/*.ts`, logika tagihan murni di `src/server/domain/billing.ts`,
+  perhitungan papan/bulan di `src/server/services/{board,ledger}.ts`.
+- Hak akses dipasang sebagai hook `onRequest: requireRole('pemilik' | 'admin')` di setiap route (bukan
+  preHandler), supaya 401/403 selalu keluar sebelum validasi body. `tests/integration/access.test.ts`
+  membaca semua endpoint dari spesifikasi OpenAPI dan memastikan setiap endpoint non-publik menjawab
+  401 tanpa login dan 403 tanpa token CSRF. Endpoint baru otomatis ikut dites; kalau menambah endpoint
+  publik, daftarkan di set `PUBLIC` di tes itu.
+- Endpoint tambahan di luar dokumen awal: `POST /tenancies/:id/cancel` (undo penghuni baru) dan
+  `GET /admin/sessions`, `POST /admin/sessions/:id/revoke`.
+- POST tanpa body diperlakukan sebagai `{}`. Error validasi menyebut nama kolom dalam bahasa Indonesia
+  (`FIELD_LABELS` di `app.ts`).
+- Invarian pembayaran: setiap pembayaran aktif harus jatuh di bulan yang ditagih. PATCH dan checkout
+  ditolak (409 `PEMBAYARAN_DI_LUAR_MASA_SEWA`) kalau akan melanggarnya.
+- Bukti ↔ pembayaran: `accept` membuat pembayaran dengan `proof_id`. `reset` bukti yang diterima me-void
+  pembayarannya. `void` pembayaran dari bukti mengembalikan bukti ke `baru`, dan `restore` menerimanya
+  lagi. Satu bukti paling banyak punya satu pembayaran aktif (`payments_one_active_per_proof`).
+- Upload: `sharp` mengecek format dari isi file (hanya jpeg/png/webp), rotate, resize ≤1600px, encode
+  ulang ke JPEG tanpa metadata. File disimpan di `UPLOAD_DIR/<32 hex>` dengan mode 600.
+- Rate limit bukti: per IP 20/jam (memori), per kamar 6/hari dan total 200/hari (dihitung dari tabel).
+- `app.today()` / `app.currentPeriod()` memakai jam yang bisa diganti (`BuildOptions.now`). Tes integrasi
+  memakai 15 Maret 2027 10.00 WIB.
+
 ## Aturan bisnis (ringkas, detail di docs/RENCANA.md §4)
 
 - Satu kamar hanya punya satu penghuni aktif. Dijaga partial unique index `tenancies_one_active_per_room`.

@@ -39,10 +39,13 @@ export interface TestContext {
   close: () => Promise<void>
 }
 
+/** Jam tetap untuk tes: 15 Maret 2027 pukul 10.00 WIB. */
+export const NOW = new Date('2027-03-15T03:00:00Z')
+
 export async function setupApp(opts: Partial<BuildOptions> = {}): Promise<TestContext> {
-  const pool = createPool(TEST_DATABASE_URL, 5)
+  const pool = createPool(TEST_DATABASE_URL, 10)
   await resetDb(pool)
-  const app = await buildApp({ config: testConfig(), pool, webDir: '/nonexistent', ...opts })
+  const app = await buildApp({ config: testConfig(), pool, webDir: '/nonexistent', now: () => NOW, ...opts })
   await app.ready()
   return {
     app,
@@ -84,4 +87,33 @@ export async function login(app: App, username: string, password: string, ip = '
   const cookie = raw.split(';')[0]!
   const csrf = res.json<{ csrfToken: string }>().csrfToken
   return { cookie, csrf, headers: { cookie, 'x-csrf-token': csrf, origin: ORIGIN } }
+}
+
+export async function roomId(pool: Pool, slug: string, n: number): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>(
+    'select r.id from rooms r join properties p on p.id = r.property_id where p.slug = $1 and r.number = $2',
+    [slug, n],
+  )
+  return rows[0]!.id
+}
+
+/** Buat body multipart/form-data untuk app.inject. */
+export async function multipart(
+  fields: Record<string, string>,
+  file?: { name?: string; data: Buffer; filename?: string; type?: string },
+): Promise<{ payload: Buffer; headers: Record<string, string> }> {
+  const fd = new FormData()
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v)
+  if (file) {
+    fd.append(
+      file.name ?? 'photo',
+      new Blob([new Uint8Array(file.data)], { type: file.type ?? 'image/jpeg' }),
+      file.filename ?? 'bukti.jpg',
+    )
+  }
+  const req = new Request('http://x/', { method: 'POST', body: fd })
+  return {
+    payload: Buffer.from(await req.arrayBuffer()),
+    headers: { 'content-type': req.headers.get('content-type')! },
+  }
 }

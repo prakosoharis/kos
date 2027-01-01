@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Cara Pakai Catatan Kos</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 12.5pt; line-height: 1.3; }
+  h1 { font-size: 24pt; margin: 0 0 2mm; color: #0b5cad; }
+  .lead { font-size: 13pt; margin: 0 0 2mm; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+  .step img { width: 100%; height: 88mm; object-fit: cover; object-position: top; border: 0.4mm solid #999; border-radius: 3mm; display: block; }
+  .step img.bawah { object-position: bottom; }
+  .step p { margin: 1.5mm 0 0; font-size: 11.5pt; }
+  .num { display: inline-block; width: 8mm; height: 8mm; border-radius: 50%; background: #0b5cad; color: #fff; text-align: center; line-height: 8mm; font-weight: bold; margin-right: 1.5mm; }
+  .legend { display: flex; gap: 2mm; margin: 0 0 3mm; flex-wrap: wrap; }
+  .chip { padding: 0.8mm 2.5mm; border-radius: 2mm; font-weight: bold; font-size: 12pt; }
+  .hijau { background: #1e7b3a; color: #fff; } .merah { background: #c0261f; color: #fff; }
+  .kuning { background: #f4c20d; } .abu { background: #dcdad5; }
+  h2 { font-size: 15pt; margin: 3mm 0 1mm; color: #0b5cad; }
+  ul { margin: 0; padding-left: 6mm; }
+  li { margin: 0.8mm 0; }
+  .box { border: 0.6mm solid #b3261e; border-radius: 3mm; padding: 2mm 4mm; margin-top: 2.5mm; }
+  .foot { margin: 2mm 0 0; font-size: 11pt; color: #444; }
+  b.btn { background: #eef3fb; border: 0.3mm solid #0b5cad; border-radius: 1.5mm; padding: 0 1.5mm; }
+</style>
+</head>
+<body>
+  <h1>Cara Pakai Catatan Kos</h1>
+  <p class="lead">Buka aplikasi dengan mengetuk ikon <b>rumah biru "Catatan Kos"</b> di layar HP.</p>
+
+  <div class="legend">
+    <span class="chip hijau">Hijau = Lunas</span>
+    <span class="chip merah">Merah = Belum bayar</span>
+    <span class="chip kuning">Kuning = Ada bukti, perlu dicek</span>
+    <span class="chip abu">Abu-abu = Kamar kosong</span>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <img src="img/1-beranda.png" alt="Halaman utama" />
+      <p><span class="num">1</span>Pilih <b>Gending</b> atau <b>Kalisari</b>. Di kotak putih tertulis kamar mana yang <b>belum bayar</b>.</p>
+    </div>
+    <div class="step">
+      <img src="img/2-kamar.png" alt="Halaman kamar" />
+      <p><span class="num">2</span>Ketuk nomor kamar. Kalau penghuni sudah bayar, tekan <b class="btn">Sudah bayar</b>.</p>
+    </div>
+    <div class="step">
+      <img src="img/3-sudah-bayar.png" alt="Tombol Batal" class="bawah" />
+      <p><span class="num">3</span>Salah tekan? Tekan <b class="btn">Batal</b> di bawah layar. Tombolnya hanya muncul sebentar.</p>
+    </div>
+    <div class="step">
+      <img src="img/4-cek-bukti.png" alt="Cek bukti bayar" class="bawah" />
+      <p><span class="num">4</span>Ada tombol kuning <b>"bukti bayar baru"</b>? Ketuk, lihat fotonya, lalu tekan <b class="btn">Benar, tandai lunas</b> atau <b class="btn">Tolak bukti ini</b>.</p>
+    </div>
+  </div>
+
+  <h2>Pekerjaan lain</h2>
+  <ul>
+    <li><b>Menagih:</b> ketuk kamar yang merah, tekan <b class="btn">Tagih lewat WhatsApp</b>, lalu tekan kirim di WhatsApp. Pesannya sudah lengkap.</li>
+    <li><b>Penghuni baru:</b> ketuk kotak abu-abu (Kosong), isi nama, nomor WhatsApp, dan tanggal masuk, lalu tekan <b class="btn">Simpan penghuni</b>.</li>
+    <li><b>Penghuni keluar:</b> ketuk kamarnya, tekan <b class="btn">Sudah keluar, kosongkan kamar</b>, lalu <b class="btn">Ya, kosongkan kamar</b>.</li>
+    <li><b>Link untuk penghuni:</b> tekan <b class="btn">Salin link form bayar</b> di bawah halaman utama, lalu tempel di grup WhatsApp penghuni. Penghuni mengirim foto bukti transfer lewat link itu.</li>
+  </ul>
+
+  <div class="box">
+    <ul>
+      <li>Muncul tulisan <b>"Tidak ada internet"</b>? Tunggu sinyal kembali, lalu ulangi. Selama tidak ada internet, tidak ada yang tersimpan.</li>
+      <li><b>Jangan tekan "Keluar dari aplikasi"</b>, supaya tidak perlu memasukkan kata sandi lagi.</li>
+      <li>Ada masalah atau bingung? Hubungi: ________________________</li>
+    </ul>
+  </div>
+  <p class="foot">Alamat aplikasi: kos.deluwang.my.id</p>
+</body>
+</html>

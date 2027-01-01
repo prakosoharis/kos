@@ -5,6 +5,8 @@ const PORT = 3311
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // panduan.spec.ts hanya membuat gambar layar untuk docs/panduan (PANDUAN=1).
+  testIgnore: process.env.PANDUAN ? [] : ['**/panduan.spec.ts'],
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

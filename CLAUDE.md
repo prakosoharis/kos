@@ -5,8 +5,9 @@ orang tua pemilik repo yang sangat awam teknologi dan memakai HP, jadi **kalau h
 fitur lebih banyak dan tampilan lebih sederhana, pilih yang sederhana.** Semua teks UI dan pesan error
 ditulis dalam bahasa Indonesia sehari-hari tanpa istilah teknis.
 
-Rencana lengkap dan alasan keputusan: `docs/RENCANA.md`. Kerja bertahap. Berhenti di akhir tiap
-tahap dan tunggu persetujuan.
+Rencana lengkap dan alasan keputusan: `docs/RENCANA.md`. Operasional server: `docs/RUNBOOK.md`.
+Panduan pemilik: `docs/panduan/` (gambar layar dibuat ulang lewat `tests/e2e/panduan.spec.ts`,
+PDF lewat `scripts/make-panduan-pdf.ts`). Kalau tampilan berubah, perbarui gambar dan PDF panduan.
 
 ## Perintah
 

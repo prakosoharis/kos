@@ -119,7 +119,7 @@ export function TenantForm(props: {
         {busy ? 'Menyimpan…' : props.submitLabel}
       </button>
       {props.onCancel && (
-        <button type="button" class="btn btn-secondary" onClick={props.onCancel}>
+        <button type="button" class="btn btn-neutral" onClick={props.onCancel}>
           Tidak jadi
         </button>
       )}

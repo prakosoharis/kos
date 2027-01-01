@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { api, type Board, type BoardRoom } from '../api.ts'
+import { Icon, Logo } from '../components/Icon.tsx'
 import { copyText, ErrorBox, Loading } from '../components/Shell.tsx'
 import { addMonths, monthName, rupiah } from '../format.ts'
 import { navigate, useLocation } from '../router.ts'
@@ -54,36 +55,70 @@ export function recapText(b: Board): string {
 
 function Summary(props: { board: Board }) {
   const { board } = props
-  const rooms = board.rooms
-  const belum = rooms.filter((r) => r.status === 'belum').map((r) => r.number)
-  const cek = rooms.filter((r) => r.status === 'cek_bukti' && r.tenancyId).map((r) => r.number)
+  const belum = board.rooms.filter((r) => r.status === 'belum')
+  const cek = board.rooms.filter((r) => r.status === 'cek_bukti' && r.tenancyId)
   const s = board.summary
+  const percent = s.expected > 0 ? Math.round((s.collected / s.expected) * 100) : 0
+  const open = (r: BoardRoom) => navigate(`/kamar/${r.id}?bulan=${board.period}`)
+
   return (
-    <section class="card summary" aria-label="Ringkasan">
+    <section class="card" aria-label="Ringkasan">
       {s.occupied === 0 ? (
-        <p class="big">Belum ada kamar terisi.</p>
+        <p class="summary-status">Belum ada kamar terisi.</p>
       ) : belum.length === 0 && cek.length === 0 ? (
-        <p class="big good">Semua kamar terisi sudah lunas.</p>
+        <p class="summary-status good">
+          <Icon name="check" />
+          Semua kamar terisi sudah lunas.
+        </p>
       ) : (
         <>
-          {belum.length > 0 && (
-            <p class="big bad">
-              {belum.length} kamar belum bayar: {belum.join(', ')}
-            </p>
+          {belum.length > 0 ? (
+            <p class="summary-status bad">{belum.length} kamar belum bayar</p>
+          ) : (
+            <p class="summary-status">Tinggal cek bukti bayar</p>
           )}
-          {cek.length > 0 && (
-            <p class="big">
-              {cek.length} kamar sudah kirim bukti: {cek.join(', ')}
-            </p>
-          )}
+          {cek.length > 0 && <p class="summary-sub">{cek.length} sudah kirim bukti (kuning)</p>}
+          <div class="chips">
+            {belum.map((r) => (
+              <button
+                type="button"
+                class="chip-room"
+                aria-label={`Kamar ${r.number} belum bayar`}
+                onClick={() => open(r)}
+              >
+                {r.number}
+              </button>
+            ))}
+            {cek.map((r) => (
+              <button
+                type="button"
+                class="chip-room cek"
+                aria-label={`Kamar ${r.number} sudah kirim bukti`}
+                onClick={() => open(r)}
+              >
+                {r.number}
+              </button>
+            ))}
+          </div>
         </>
       )}
-      <p>
-        Uang masuk <strong>{rupiah(s.collected)}</strong> dari {rupiah(s.expected)}
-      </p>
-      <p>
-        {s.occupied} kamar terisi, {s.vacant} kosong
-      </p>
+      <div class="money">
+        <div class="money-row">
+          <span class="muted">Sudah masuk</span>
+          <strong>{rupiah(s.collected)}</strong>
+        </div>
+        <div class="money-row">
+          <span class="muted">Seharusnya</span>
+          <strong class="muted">{rupiah(s.expected)}</strong>
+        </div>
+        <div class="bar" aria-hidden="true">
+          <span style={{ width: `${percent}%` }} />
+        </div>
+        <div class="stats">
+          <span>{s.occupied} kamar terisi</span>
+          <span>{s.vacant} kosong</span>
+        </div>
+      </div>
     </section>
   )
 }
@@ -160,12 +195,16 @@ export function Home(props: { onLogout: () => void }) {
 
   return (
     <main>
-      <fieldset class="tabs">
+      <header class="appbar">
+        <Logo />
+        <span class="appbar-title">Catatan Kos</span>
+      </header>
+
+      <fieldset class="seg">
         <legend class="sr-only">Pilih kos</legend>
         {PROPERTIES.map((p) => (
           <button
             type="button"
-            class="btn tab"
             aria-pressed={p.slug === slug}
             onClick={() => go(p.slug, shown?.period ?? period)}
           >
@@ -190,31 +229,33 @@ export function Home(props: { onLogout: () => void }) {
           <div class="month">
             <button
               type="button"
-              class="btn btn-secondary"
+              class="icon-btn"
               aria-label="Bulan sebelumnya"
               onClick={() => go(slug, addMonths(shown.period, -1))}
             >
-              ‹
+              <Icon name="chevronLeft" />
             </button>
             <strong>{monthName(shown.period)}</strong>
             <button
               type="button"
-              class="btn btn-secondary"
+              class="icon-btn"
               aria-label="Bulan berikutnya"
               onClick={() => go(slug, addMonths(shown.period, 1))}
             >
-              ›
+              <Icon name="chevronRight" />
             </button>
           </div>
           {shown.period !== shown.currentPeriod && (
-            <button type="button" class="btn btn-secondary" onClick={() => go(slug, null)}>
+            <button type="button" class="link-btn" onClick={() => go(slug, null)}>
               Kembali ke bulan ini
             </button>
           )}
 
           {shown.summary.newProofsTotal > 0 && (
-            <button type="button" class="btn btn-warn" onClick={() => navigate('/bukti')}>
-              {shown.summary.newProofsTotal} bukti bayar baru, ketuk untuk cek
+            <button type="button" class="alert-proof" onClick={() => navigate('/bukti')}>
+              <Icon name="image" />
+              <span class="grow">{shown.summary.newProofsTotal} bukti bayar baru, ketuk untuk cek</span>
+              <Icon name="chevronRight" />
             </button>
           )}
 
@@ -226,23 +267,28 @@ export function Home(props: { onLogout: () => void }) {
             ))}
           </div>
 
-          <button
-            type="button"
-            class="btn btn-secondary"
-            onClick={() => copy(recapText(shown), 'Rekap sudah disalin. Tempel di WhatsApp.')}
-          >
-            Salin rekap bulan ini
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary"
-            onClick={() => copy(`${location.origin}/bayar`, 'Link form bayar sudah disalin.')}
-          >
-            Salin link form bayar
-          </button>
-          <button type="button" class="btn btn-secondary" onClick={props.onLogout}>
-            Keluar dari aplikasi
-          </button>
+          <div class="card menu">
+            <button
+              type="button"
+              class="menu-item"
+              onClick={() => copy(recapText(shown), 'Rekap sudah disalin. Tempel di WhatsApp.')}
+            >
+              <Icon name="copy" />
+              Salin rekap bulan ini
+            </button>
+            <button
+              type="button"
+              class="menu-item"
+              onClick={() => copy(`${location.origin}/bayar`, 'Link form bayar sudah disalin.')}
+            >
+              <Icon name="link" />
+              Salin link form bayar
+            </button>
+            <button type="button" class="menu-item quiet" onClick={props.onLogout}>
+              <Icon name="logout" />
+              Keluar dari aplikasi
+            </button>
+          </div>
         </>
       )}
     </main>

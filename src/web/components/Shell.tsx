@@ -1,13 +1,15 @@
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
 import { clearNotice, showError, showInfo, useNotice, useOnline } from '../store.ts'
+import { Icon } from './Icon.tsx'
 
 export function OfflineBanner() {
   const online = useOnline()
   if (online) return null
   return (
     <div class="offline" role="alert">
-      Tidak ada internet. Perubahan tidak bisa disimpan sampai internet kembali.
+      <Icon name="wifiOff" />
+      <span>Tidak ada internet. Perubahan tidak bisa disimpan sampai internet kembali.</span>
     </div>
   )
 }
@@ -67,6 +69,24 @@ export function ErrorBox(props: { message: string | null }) {
 
 export function Loading() {
   return <p class="loading">Memuat…</p>
+}
+
+/** Judul halaman dalam: tombol kembali, keterangan kecil (misalnya nama kos), dan judul besar. */
+export function PageHead(props: { title: string; overline?: string; onBack: () => void }) {
+  return (
+    <>
+      <div class="topbar">
+        <button type="button" class="back" onClick={props.onBack}>
+          <Icon name="chevronLeft" />
+          Kembali
+        </button>
+      </div>
+      <header class="page-head">
+        {props.overline && <p class="overline">{props.overline}</p>}
+        <h1>{props.title}</h1>
+      </header>
+    </>
+  )
 }
 
 /** Salin teks ke clipboard, dengan cadangan untuk browser lama. */

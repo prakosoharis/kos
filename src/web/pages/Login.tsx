@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { api, type Me, setCsrfToken } from '../api.ts'
+import { Logo } from '../components/Icon.tsx'
 import { ErrorBox } from '../components/Shell.tsx'
 import { useOnline } from '../store.ts'
 
@@ -27,7 +28,11 @@ export function Login(props: { onLogin: (me: Me) => void }) {
 
   return (
     <main>
-      <h1 class="center">Catatan Kos</h1>
+      <div class="brand">
+        <Logo />
+        <h1>Catatan Kos</h1>
+        <p>Masuk untuk melihat catatan kos.</p>
+      </div>
       <form class="card" onSubmit={submit}>
         <label for="username">Nama pengguna</label>
         <input

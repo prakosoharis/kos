@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { api, newKey, OFFLINE_MESSAGE } from '../api.ts'
+import { Icon, Logo } from '../components/Icon.tsx'
 import { ErrorBox, Loading } from '../components/Shell.tsx'
 import { addMonths, monthName, rupiah, todayJakarta } from '../format.ts'
 import { MAX_UPLOAD_BYTES, shrinkImage, uploadForm } from '../image.ts'
@@ -149,9 +150,9 @@ export function Bayar() {
     return (
       <main>
         <div class="card success" role="status">
-          <p class="success-mark" aria-hidden="true">
-            ✓
-          </p>
+          <span class="success-mark" aria-hidden="true">
+            <Icon name="check" />
+          </span>
           <h1 class="center">Bukti sudah terkirim</h1>
           <p class="center">
             {prop?.name}, kamar {room}, untuk {monthName(period)}.
@@ -167,7 +168,11 @@ export function Bayar() {
 
   return (
     <main>
-      <h1>Kirim bukti bayar kos</h1>
+      <div class="brand">
+        <Logo />
+        <h1>Kirim bukti bayar kos</h1>
+        <p>Tidak perlu daftar. Isi data lalu kirim foto bukti transfer.</p>
+      </div>
       <ErrorBox message={loadError} />
       {!data && !loadError && <Loading />}
       {data && (
@@ -262,7 +267,8 @@ export function Bayar() {
             accept="image/*"
             onChange={(e) => choosePhoto(e.currentTarget.files?.[0])}
           />
-          <label for="b-photo" class="btn btn-secondary file-btn">
+          <label for="b-photo" class={`dropzone ${photo ? 'has-photo' : ''}`}>
+            <Icon name={photo ? 'image' : 'camera'} />
             {photo ? 'Ganti foto' : 'Pilih foto bukti'}
           </label>
           {preparing && <p class="field-note">Menyiapkan foto…</p>}

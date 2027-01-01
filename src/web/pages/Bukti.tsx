@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks'
 import { api, type ProofItem } from '../api.ts'
-import { ErrorBox, Loading } from '../components/Shell.tsx'
+import { Icon } from '../components/Icon.tsx'
+import { ErrorBox, Loading, PageHead } from '../components/Shell.tsx'
 import { dateName, monthName, rupiah } from '../format.ts'
 import { goBack, navigate, useLocation } from '../router.ts'
 import { notifyChanged, showError, showUndo, useOnChanged, useOnline } from '../store.ts'
@@ -56,8 +57,9 @@ function ProofCard(props: { proof: ProofItem; onChange: () => void }) {
         <dd>{p.tenant ? `${p.tenant.name} (${rupiah(p.tenant.monthlyPrice)} per bulan)` : 'Kamar kosong'}</dd>
       </dl>
       {p.warnings.map((w) => (
-        <p class="warn" key={w.code}>
-          Perhatian: {w.message}
+        <p class="banner warn" key={w.code}>
+          <Icon name="alert" />
+          <span>Perhatian: {w.message}</span>
         </p>
       ))}
       {p.status === 'baru' ? (
@@ -131,12 +133,10 @@ export function Bukti() {
 
   return (
     <main>
-      <div class="topbar">
-        <button type="button" class="btn btn-secondary" onClick={() => goBack('/')}>
-          ‹ Kembali
-        </button>
-        <h1>{status === 'baru' ? 'Cek bukti bayar' : 'Bukti yang ditolak'}</h1>
-      </div>
+      <PageHead
+        onBack={() => goBack('/')}
+        title={status === 'baru' ? 'Cek bukti bayar' : 'Bukti yang ditolak'}
+      />
       <ErrorBox message={error} />
       {!proofs && !error && <Loading />}
       {proofs && proofs.length === 0 && (
@@ -148,11 +148,11 @@ export function Bukti() {
         <ProofCard key={p.id} proof={p} onChange={load} />
       ))}
       {status === 'baru' ? (
-        <button type="button" class="btn btn-secondary" onClick={() => navigate('/bukti?status=ditolak')}>
+        <button type="button" class="btn btn-ghost" onClick={() => navigate('/bukti?status=ditolak')}>
           Lihat bukti yang ditolak
         </button>
       ) : (
-        <button type="button" class="btn btn-secondary" onClick={() => navigate('/bukti', true)}>
+        <button type="button" class="btn btn-ghost" onClick={() => navigate('/bukti', true)}>
           Lihat bukti baru
         </button>
       )}

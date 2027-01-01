@@ -90,7 +90,13 @@ docker build -t kos:local .
 - PWA: `public/manifest.webmanifest`, ikon dari `scripts/make-icons.ts`, dan `public/sw.js`. Service
   worker hanya meng-cache tampilan aplikasi (navigasi: network-first; `/assets`: cache-first). `/api`
   tidak pernah di-cache atau diantrekan. Kalau logika cache di `sw.js` berubah, naikkan konstanta `CACHE`.
-- Tidak ada inline style/script (CSP `'self'`). Semua gaya di `styles.css`.
+- Tidak ada inline style/script di HTML (CSP `'self'`). Semua gaya ada di `styles.css` dengan token warna di
+  `:root`. Satu-satunya nilai dinamis adalah lebar progress bar lewat `style={{ width }}` (CSSOM, diizinkan CSP).
+- Bahasa visual: kartu putih tanpa bingkai dengan bayangan halus, dan satu warna utama (`--primary`). Hanya hal
+  yang perlu tindakan yang berwarna kuat: kamar belum bayar merah solid, cek bukti kuning. Yang sudah beres
+  memakai warna lembut (lunas hijau muda, kosong putih bergaris). Ikon SVG ada di `components/Icon.tsx`.
+- Gaya tombol: utama (biru), `btn-secondary` (biru muda), `btn-neutral` (abu-abu, untuk "Tidak jadi" dan
+  "Batalkan"), `btn-danger` (merah muda, tindakan yang mengosongkan atau menolak), `btn-wa`, dan `btn-warn`.
 - Aturan tampilan: huruf isi >= 18px, tombol >= 52px, tanpa scroll horizontal di 360px (dicek E2E),
   dan status selalu ditulis dengan kata.
 - Tidak ada optimistic update: tampilan berubah hanya setelah server menjawab sukses. Saat offline,

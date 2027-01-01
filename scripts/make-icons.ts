@@ -11,7 +11,7 @@ const svg = (rounded: boolean, scale: number) =>
   Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" ${
       rounded ? 'rx="96"' : ''
-    } fill="#0b5cad"/>${house(scale)}</svg>`,
+    } fill="#1f5fcc"/>${house(scale)}</svg>`,
   )
 
 await sharp(svg(true, 1)).resize(192).png().toFile(`${out}icon-192.png`)

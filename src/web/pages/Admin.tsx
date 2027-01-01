@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks'
 import { api, type Board, type BoardRoom, type Me } from '../api.ts'
-import { Dialog, ErrorBox, Loading } from '../components/Shell.tsx'
+import { Dialog, ErrorBox, Loading, PageHead } from '../components/Shell.tsx'
 import { rupiah } from '../format.ts'
 import { goBack } from '../router.ts'
 import { showError, showInfo } from '../store.ts'
@@ -81,7 +81,7 @@ function RoomEditor(props: { room: BoardRoom; onClose: () => void; onSaved: () =
         <button type="submit" class="btn">
           Simpan
         </button>
-        <button type="button" class="btn btn-secondary" onClick={props.onClose}>
+        <button type="button" class="btn btn-neutral" onClick={props.onClose}>
           Tidak jadi
         </button>
       </form>
@@ -114,7 +114,7 @@ function Rooms() {
             {rented.length} kamar disewakan, potensi {rupiah(rented.reduce((s, r) => s + r.basePrice, 0))} per
             bulan
           </p>
-          <ul class="list card">
+          <ul class="card list">
             {board.rooms.map((r) => (
               <li key={r.id} class="admin-row">
                 <span>
@@ -212,7 +212,7 @@ function UserEditor(props: { user: AdminUser | null; onClose: () => void; onSave
         <button type="submit" class="btn">
           Simpan
         </button>
-        <button type="button" class="btn btn-secondary" onClick={props.onClose}>
+        <button type="button" class="btn btn-neutral" onClick={props.onClose}>
           Tidak jadi
         </button>
       </form>
@@ -242,7 +242,7 @@ function Users(props: { onChange: () => void }) {
     <section>
       <h2>Akun</h2>
       {!users && <Loading />}
-      <ul class="list card">
+      <ul class="card list">
         {users?.map((u) => (
           <li key={u.id}>
             <strong>{u.name}</strong> ({u.username}), {u.role === 'admin' ? 'admin' : 'pemilik'}
@@ -298,7 +298,7 @@ function Sessions(props: { version: number }) {
     <section>
       <h2>HP yang sedang masuk</h2>
       {!sessions && <Loading />}
-      <ul class="list card">
+      <ul class="card list">
         {sessions?.map((s) => (
           <li key={s.id}>
             <strong>{s.user.name}</strong>
@@ -330,12 +330,7 @@ export function Admin(props: { me: Me }) {
   }, [])
   return (
     <main>
-      <div class="topbar">
-        <button type="button" class="btn btn-secondary" onClick={() => goBack('/')}>
-          ‹ Kembali
-        </button>
-        <h1>Pengaturan</h1>
-      </div>
+      <PageHead onBack={() => goBack('/')} title="Pengaturan" />
       {props.me.user.role !== 'admin' ? (
         <p class="card">Halaman ini hanya untuk admin.</p>
       ) : (

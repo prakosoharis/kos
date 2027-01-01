@@ -41,7 +41,8 @@ test.describe.configure({ mode: 'serial' })
 test('pemilik: isi penghuni, tandai lunas, batal, keluar, penghuni baru masuk', async ({ page }) => {
   await loginAs(page)
   await expect(page.getByText('Belum ada kamar terisi.')).toBeVisible()
-  await expect(page.getByText('0 kamar terisi, 27 kosong')).toBeVisible()
+  await expect(page.getByText('0 kamar terisi')).toBeVisible()
+  await expect(page.getByText('27 kosong')).toBeVisible()
   // Kamar penjaga dan musala tampil tetapi bukan tombol.
   await expect(page.getByText('Penjaga')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Kamar 2,/ })).toHaveCount(0)
@@ -49,7 +50,7 @@ test('pemilik: isi penghuni, tandai lunas, batal, keluar, penghuni baru masuk', 
 
   // Kamar kosong -> form penghuni baru dengan harga dari kamar.
   await page.getByRole('button', { name: 'Kamar 27, Kosong' }).click()
-  await expect(page.getByRole('heading', { name: 'Gending, kamar 27' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kamar 27' })).toBeVisible()
   await expect(page.getByLabel('Harga per bulan')).toHaveValue('750000')
   await page.getByLabel('Nama penghuni').fill('Budi Santoso')
   await page.getByLabel('Nomor WhatsApp').fill('0812 3456 7890')
@@ -79,7 +80,7 @@ test('pemilik: isi penghuni, tandai lunas, batal, keluar, penghuni baru masuk', 
   // Tandai lunas lagi, kembali ke beranda: kamar 27 hijau "Lunas".
   await thisMonth.getByRole('button', { name: 'Sudah bayar' }).click()
   await expect(thisMonth.getByText('Lunas', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '‹ Kembali' }).click()
+  await page.getByRole('button', { name: 'Kembali', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Kamar 27, Lunas, Budi Santoso' })).toBeVisible()
   await expect(page.getByText('Semua kamar terisi sudah lunas.')).toBeVisible()
   await shot(page, '05-beranda-lunas')
@@ -106,8 +107,10 @@ test('pemilik: isi penghuni, tandai lunas, batal, keluar, penghuni baru masuk', 
   await expect(citraMonth.getByText('Belum bayar')).toBeVisible()
   await expect(page.getByText('Budi Santoso')).toBeVisible()
   await shot(page, '06-penghuni-baru')
-  await page.getByRole('button', { name: '‹ Kembali' }).click()
-  await expect(page.getByText('1 kamar belum bayar: 27')).toBeVisible()
+  await page.getByRole('button', { name: 'Kembali', exact: true }).click()
+  await expect(page.getByText('1 kamar belum bayar')).toBeVisible()
+  // Nomor kamar di ringkasan bisa langsung diketuk.
+  await expect(page.getByRole('button', { name: 'Kamar 27 belum bayar' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Kamar 27, Belum, Citra Lestari' })).toBeVisible()
 })
 

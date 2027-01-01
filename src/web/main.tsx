@@ -89,7 +89,7 @@ function App() {
           <button type="button" class="btn btn-danger" onClick={logout}>
             Ya, keluar
           </button>
-          <button type="button" class="btn btn-secondary" onClick={() => setConfirmLogout(false)}>
+          <button type="button" class="btn btn-neutral" onClick={() => setConfirmLogout(false)}>
             Tidak jadi
           </button>
         </Dialog>

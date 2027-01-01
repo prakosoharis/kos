@@ -1,0 +1,87 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { type App, type BuildOptions, buildApp } from '../../src/server/app.ts'
+import { hashPassword } from '../../src/server/auth/password.ts'
+import type { Config } from '../../src/server/config.ts'
+import { createPool, type Pool } from '../../src/server/db/pool.ts'
+import { seed } from '../../src/server/db/seed.ts'
+
+export const TEST_DATABASE_URL =
+  process.env.TEST_DATABASE_URL ?? 'postgres://kos:kos@127.0.0.1:55432/kos_test'
+export const ORIGIN = 'http://kos.test'
+
+export function testConfig(overrides: Partial<Config> = {}): Config {
+  return {
+    env: 'test',
+    port: 0,
+    databaseUrl: TEST_DATABASE_URL,
+    publicOrigin: ORIGIN,
+    appSecret: 'x'.repeat(40),
+    uploadDir: mkdtempSync(join(tmpdir(), 'kos-proofs-')),
+    trustedProxies: ['127.0.0.1', '::1'],
+    secureCookies: false,
+    ...overrides,
+  }
+}
+
+/** Kosongkan semua tabel lalu isi ulang seed kamar. */
+export async function resetDb(pool: Pool): Promise<void> {
+  await pool.query(
+    `truncate audit_log, payments, proofs, tenancies, sessions, users, rooms, properties restart identity cascade`,
+  )
+  await seed(pool)
+}
+
+export interface TestContext {
+  app: App
+  pool: Pool
+  close: () => Promise<void>
+}
+
+export async function setupApp(opts: Partial<BuildOptions> = {}): Promise<TestContext> {
+  const pool = createPool(TEST_DATABASE_URL, 5)
+  await resetDb(pool)
+  const app = await buildApp({ config: testConfig(), pool, webDir: '/nonexistent', ...opts })
+  await app.ready()
+  return {
+    app,
+    pool,
+    close: async () => {
+      await app.close()
+      await pool.end()
+    },
+  }
+}
+
+export async function createUser(
+  pool: Pool,
+  u: { username: string; password: string; role?: 'admin' | 'pemilik'; name?: string },
+): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>(
+    'insert into users (username, name, role, password_hash) values ($1, $2, $3, $4) returning id',
+    [u.username, u.name ?? u.username, u.role ?? 'pemilik', await hashPassword(u.password)],
+  )
+  return rows[0]!.id
+}
+
+export interface Login {
+  cookie: string
+  csrf: string
+  headers: Record<string, string>
+}
+
+export async function login(app: App, username: string, password: string, ip = '10.0.0.1'): Promise<Login> {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    headers: { origin: ORIGIN, 'x-forwarded-for': ip },
+    payload: { username, password },
+  })
+  if (res.statusCode !== 200) throw new Error(`login gagal ${res.statusCode}: ${res.body}`)
+  const setCookie = res.headers['set-cookie']
+  const raw = Array.isArray(setCookie) ? setCookie[0]! : setCookie!
+  const cookie = raw.split(';')[0]!
+  const csrf = res.json<{ csrfToken: string }>().csrfToken
+  return { cookie, csrf, headers: { cookie, 'x-csrf-token': csrf, origin: ORIGIN } }
+}

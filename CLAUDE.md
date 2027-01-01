@@ -1,0 +1,91 @@
+# Catatan Kos
+
+Aplikasi web untuk mencatat penghuni dan pembayaran dua kos (Gending, Kalisari). Pengguna utamanya
+orang tua pemilik repo yang sangat awam teknologi dan memakai HP, jadi **kalau harus memilih antara
+fitur lebih banyak dan tampilan lebih sederhana, pilih yang sederhana.** Semua teks UI dan pesan error
+ditulis dalam bahasa Indonesia sehari-hari tanpa istilah teknis.
+
+Rencana lengkap dan alasan keputusan: `docs/RENCANA.md`. Kerja bertahap. Berhenti di akhir tiap
+tahap dan tunggu persetujuan.
+
+## Perintah
+
+```bash
+npm run db:up          # Postgres dev/tes di 127.0.0.1:55432 (tmpfs, data hilang saat container mati)
+npm test               # unit + integrasi (butuh db:up); TEST_DATABASE_URL untuk override
+npm run test:unit
+npm run test:int
+npm run lint           # biome; npm run format untuk memperbaiki
+npm run typecheck      # tsc server + web
+npm run build          # build frontend ke dist/web
+npm run dev            # server dengan .env
+npm run migrate        # migrasi + seed kamar (idempotent)
+npm run cli -- create-user <username> <nama> <admin|pemilik>   # password dari stdin
+npm run cli -- set-password <username>                         # password dari stdin, mencabut semua sesi
+docker build -t kos:local .
+```
+
+## Stack dan keputusan arsitektur
+
+- Node 26. Server TypeScript dijalankan **langsung** dengan type stripping bawaan Node (tanpa langkah
+  build). Karena itu: hanya sintaks yang bisa dihapus (`erasableSyntaxOnly`: tanpa enum, namespace,
+  parameter property), dan import relatif wajib memakai ekstensi `.ts`.
+- Fastify 5 + TypeBox (`@fastify/type-provider-typebox`). Schema route = validasi = OpenAPI.
+- PostgreSQL 18, `pg` dengan SQL mentah, tanpa ORM. Tipe `date` dikembalikan sebagai string.
+- Migrasi: `migrations/NNNN_nama.sql`, runner sendiri di `src/server/db/migrate.ts` (checksum +
+  advisory lock). **Jangan pernah mengubah file migrasi yang sudah di-merge.** Tambah file baru.
+  Migrasi harus kompatibel dengan versi aplikasi sebelumnya (expand/contract), karena rollback hanya
+  mengganti image dan tidak membalik skema.
+- Hash password: `crypto.argon2` bawaan Node (argon2id, format PHC). Tidak ada dependency native.
+- Frontend: Vite + Preact di `src/web`, dilayani oleh container yang sama dari `dist/web`.
+- Satu image, satu container app + satu container Postgres. Foto bukti di volume `/data/proofs`
+  dengan nama acak, tidak di DB dan tidak di folder publik.
+- Login memakai username + password (bukan PIN seperti di dokumen awal, atas permintaan pemilik
+  repo). Produksi hanya punya satu akun dengan peran admin. Halaman admin tidak ditautkan dari
+  tampilan pemilik.
+- Rate limit disimpan di memori (satu instance). Login: 10 gagal per IP per 15 menit, 100 gagal
+  global per jam. Batas ini hanya menahan login baru; sesi yang sudah ada tidak terpengaruh.
+- CSRF: cek header `Origin` == `PUBLIC_ORIGIN` untuk semua POST/PUT/PATCH/DELETE di `/api`, ditambah
+  header `X-CSRF-Token` yang cocok dengan sesi untuk route yang butuh login. Cookie `SameSite=Lax`.
+- Sesi: token acak di cookie (`__Host-kos` di produksi), di DB hanya `sha256(token)`, berlaku 180 hari.
+- Format error API selalu `{ "error": { "code", "message" } }`, dengan message siap tampil.
+- Jangan log password, token, cookie, nomor HP, atau isi foto.
+
+## Aturan bisnis (ringkas, detail di docs/RENCANA.md §4)
+
+- Satu kamar hanya punya satu penghuni aktif. Dijaga partial unique index `tenancies_one_active_per_room`.
+- Tagihan per bulan kalender, zona Asia/Jakarta (`src/server/lib/time.ts`). Bulan masuk ditagih penuh.
+- Bulan keluar hanya ditagih kalau hari keluar > hari masuk. Hari masuk yang tidak ada di bulan itu
+  dipotong ke hari terakhir bulan. Masuk dan keluar di bulan yang sama tetap ditagih.
+- `billing_start` ("tagihan mulai bulan") default = max(bulan ini, bulan masuk).
+- Rencana keluar yang sudah lewat tapi belum di-checkout tetap ditagih. Yang menentukan hanya `moved_out`.
+- Satu pembayaran aktif per penghuni per bulan (`payments_one_active`). Bayar di muka boleh.
+- Jumlah pembayaran disalin saat dicatat. Perubahan harga tidak mengubah pembayaran lama.
+- Bukti dari penghuni tidak pernah otomatis jadi lunas.
+- Tidak ada hard delete untuk data bisnis. Pembatalan memakai `*_at` + `*_by`, dan semua tindakan
+  dicatat di `audit_log`.
+- Uang = integer rupiah. Periode = `date` tanggal 1.
+- "Batal" di UI = operasi kebalikan di server (void/restore, checkout/reopen, accept/reset, cancel tenancy).
+
+## Data awal
+
+Gending 1-30 (27 disewakan, Rp 15.650.000) dan Kalisari 1-28 (26 disewakan, Rp 14.050.000), di
+`src/server/db/seed-data.ts`. Seed memakai `ON CONFLICT DO NOTHING`, jadi tidak menimpa perubahan
+dari admin. Tes: `tests/unit/seed-data.test.ts`, `tests/integration/schema.test.ts`.
+
+## Repo dan deploy
+
+- Repo publik `prakosoharis/kos`. Pemilik memilih push langsung ke `main` (tanpa PR). **Jangan pernah
+  commit secret atau data penghuni.** gitleaks berjalan di CI.
+- GitHub Actions dan base image di-pin ke SHA/digest. Dependabot memperbaruinya.
+- Server: Ubuntu 24.04, banyak aplikasi lain berjalan di sana. **Jangan menyentuh container, vhost,
+  atau port milik aplikasi lain.** App: `/var/www/kos`, `127.0.0.1:3300`, nginx vhost
+  `/etc/nginx/sites-available/kos.conf`, domain `kos.deluwang.my.id` di belakang Cloudflare (proxied,
+  SSL Full). IP asli diambil dari `CF-Connecting-IP`, dan hanya dipercaya dari rentang IP Cloudflare.
+- Minta izin sebelum mengubah firewall, DNS, konfigurasi proxy, atau menghapus apa pun di server.
+- Tanpa backup terjadwal dan tanpa notifikasi (keputusan pemilik repo, 2027-01-01).
+
+## Tidak dikerjakan
+
+Payment gateway, WhatsApp API otomatis, aplikasi native, akun penghuni, laporan pajak, OCR. Jangan
+membangun persiapan untuk fitur-fitur ini.

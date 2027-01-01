@@ -1,0 +1,61 @@
+# Produksi Catatan Kos. Lokasi di server: /var/www/kos/compose.yml
+# Image app ditentukan oleh tag lokal ghcr.io/prakosoharis/kos:current yang diatur script kos-deploy.
+name: kos
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kos
+      POSTGRES_DB: kos
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib di .env}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kos -d kos"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 512m
+    cpus: 1.0
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks: [kos]
+
+  app:
+    image: ${KOS_IMAGE:-ghcr.io/prakosoharis/kos:current}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      UPLOAD_DIR: /data/proofs
+      DATABASE_URL: postgres://kos:${DB_PASSWORD}@db:5432/kos
+      # Satu-satunya proxy yang dipercaya: gateway network ini (nginx di host masuk lewat docker-proxy).
+      TRUSTED_PROXIES: 172.30.88.1
+    ports:
+      - "127.0.0.1:3300:3000"
+    volumes:
+      - ./data/proofs:/data/proofs
+    depends_on:
+      db: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    cpus: 1.0
+    logging: *logging
+    networks: [kos]
+
+networks:
+  kos:
+    ipam:
+      config:
+        - subnet: 172.30.88.0/24
+          gateway: 172.30.88.1
